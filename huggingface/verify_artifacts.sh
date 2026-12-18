@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Check that a staged calibration artifact reproduces its Table 1 images before uploading it.
 #
-#   bash huggingface/verify_artifacts.sh hf_model/sdxl/w8a8/chameleon_sdxl_w8a8.json [num_images] [batch_size]
+#   bash huggingface/verify_artifacts.sh hf_model/Chameleon-stable-diffusion-xl-base-1.0/w8a8/chameleon_sdxl_w8a8.json \
+#       [num_images] [batch_size]
 #
 # Use the batch size of the original run (batched kernels change the numerics) and the same software stack; with a
 # different stack even the FP16 images do not reproduce, and the PSNR threshold below is meaningless.
