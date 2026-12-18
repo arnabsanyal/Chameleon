@@ -8,6 +8,7 @@
 <p align="center">
   <a href="https://arxiv.org/abs/2609.33496"><img src="https://img.shields.io/badge/arXiv-2609.33496-b31b1b.svg" alt="arXiv"></a>
   <a href="https://arnabsanyal.com/iclr2027/chameleon.html"><img src="https://img.shields.io/badge/Project-Page-2bb3a0.svg" alt="Project page"></a>
+  <a href="https://huggingface.co/collections/arnabsanyal/chameleon-6b24f227116c0ba77d4fa619"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Collection-ffd21e.svg" alt="Hugging Face collection"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/python-3.12-blue.svg" alt="Python 3.12">
   <img src="https://img.shields.io/badge/PyTorch-2.11-ee4c2c.svg" alt="PyTorch 2.11">
@@ -274,8 +275,17 @@ Chameleon does not ship quantized weights: it quantizes the public checkpoints
 [SDXL-Turbo](https://huggingface.co/stabilityai/sdxl-turbo),
 [PixArt-α XL/2 1024-MS](https://huggingface.co/PixArt-alpha/PixArt-XL-2-1024-MS)) at load time. What is worth
 downloading is the calibration output (activation LUTs and weight-format configs, from about 100 KB to 18 MB per
-model) and the generated samples. Links will be added here when they are released; the scripts that build both
-repositories are in [`huggingface`](huggingface).
+model) and the generated samples, both on the Hugging Face Hub ([collection](https://huggingface.co/collections/arnabsanyal/chameleon-6b24f227116c0ba77d4fa619)):
+
+- **Calibration artifacts**: [arnabsanyal/chameleon](https://huggingface.co/arnabsanyal/chameleon). One file per SDXL and PixArt-α setting
+  (W8A8, W4A8) holding the weight formats and the activation LUT, plus the Table 1 scores. Pass a file to
+  `--load-weights` to skip calibration; the model card has the commands. SDXL-Turbo needs no file: its weight formats
+  are folded at load time on top of MixDQ's activation configs.
+- **Generated samples**: [arnabsanyal/chameleon-coco-samples](https://huggingface.co/datasets/arnabsanyal/chameleon-coco-samples). The 24,576 scored COCO-2014 images
+  of every Chameleon and FP16 row of Table 1 (about 250 GB), as WebDataset shards with the caption, seed and CLIP
+  score of each image.
+
+The scripts that build both repositories are in [`huggingface`](huggingface).
 
 ## Extending Chameleon
 
@@ -286,8 +296,9 @@ reuses the palette and the routing rule.
 
 ## TODO
 
-- [ ] Release calibration artifacts (activation LUTs, weight-format configs) for all six Table 1 settings
-- [ ] Release the generated COCO-2014 samples behind Table 1
+- [x] Release calibration artifacts (activation LUTs, weight-format configs) for the SDXL and PixArt-α settings of
+  Table 1 ([arnabsanyal/chameleon](https://huggingface.co/arnabsanyal/chameleon)); SDXL-Turbo is folded at load time and needs none
+- [x] Release the generated COCO-2014 samples behind Table 1 ([arnabsanyal/chameleon-coco-samples](https://huggingface.co/datasets/arnabsanyal/chameleon-coco-samples))
 - [x] Measure latency and memory with real low-precision kernels: PixArt-α W4A8 on RTX 6000 Ada and GB200
   ([`src/kernels`](src/kernels), Appendix A.14)
 - [ ] Real kernels for the UNet paths (SDXL, SDXL-Turbo): per-channel mixed weight formats, convolutions, and
