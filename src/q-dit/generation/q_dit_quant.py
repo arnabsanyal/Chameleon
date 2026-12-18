@@ -341,6 +341,13 @@ class QDiTQuantizer:
             for bs in tqdm(range(0, len(prompts), batch_size), desc="Generating"):
                 be    = min(bs + batch_size, len(prompts))
                 batch = prompts[bs:be]
+                # Resume (opt-in, CHAMELEON_RESUME=1): skip a batch only if ALL its images exist.
+                # Whole-batch skipping keeps every batch boundary identical, so outputs are
+                # unchanged even where dynamic activation scales span the batch.
+                if os.environ.get("CHAMELEON_RESUME") == "1" and all(
+                        os.path.exists(f"{output_dir}/{start_idx + bs + j:05d}.png")
+                        for j in range(len(batch))):
+                    continue
                 try:
                     generators = [
                         torch.Generator(device=self.device).manual_seed(start_idx + bs + j)

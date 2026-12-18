@@ -1,0 +1,54 @@
+# This repository is generated from a private development repository by its export script
+# (public_export/export.py there). Every export commit carries an "Export-Source: <sha>" trailer and
+# arrives on an export/* branch. This check fails for anything else, so with the main-branch ruleset
+# requiring it, changes made directly here cannot be merged.
+name: export-guard
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  export-provenance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check that every commit comes from the export script
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "pull_request" ]; then
+            case "$HEAD_REF" in
+              export/*) ;;
+              *) echo "::error::Changes reach main only through export/* branches made by the export script" \
+                      "of the development repository. See CONTRIBUTING.md."
+                 exit 1 ;;
+            esac
+            range="$BASE_SHA..$HEAD_SHA"
+          elif [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            range="$AFTER^!"
+          else
+            range="$BEFORE..$AFTER"
+          fi
+          bad=0
+          for c in $(git rev-list --no-merges "$range"); do
+            if ! git log -1 --format=%B "$c" | grep -Eq '^Export-Source: [0-9a-f]{40}$'; then
+              echo "::error::Commit $c has no 'Export-Source: <sha>' line, so it was not made by the export script."
+              bad=1
+            fi
+          done
+          [ "$bad" = 0 ] && echo "All commits in $range come from the export script."
+          exit "$bad"

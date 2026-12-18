@@ -9,19 +9,38 @@ authors:
     given-names: Sandeep
     affiliation: "The University of Texas at Austin"
 repository-code: "https://github.com/arnabsanyal/Chameleon"
-url: "https://arnabsanyal.github.io/iclr2027/chameleon.html"
+url: "https://arnabsanyal.com/iclr2027/chameleon.html"
 license: MIT
+version: "1.0"
+identifiers:
+  - type: doi
+    value: "10.48550/arXiv.2609.33496"
+    description: "The paper (arXiv)"
+  - type: url
+    value: "https://openreview.net/forum?id=mRLcwDPSTy"
+    description: "The paper (ICLR 2027, OpenReview)"
+keywords:
+  - quantization
+  - post-training quantization
+  - diffusion models
+  - FP8
+  - microscaling
 preferred-citation:
-  type: article
+  type: conference-paper
   title: "Chameleon: Dynamic Format Adapter for Efficient Diffusion"
   authors:
     - family-names: Sanyal
       given-names: Arnab
     - family-names: Chinchali
       given-names: Sandeep
-  year: 2026
-  journal: "arXiv preprint"
+  year: 2027
+  collection-title: "International Conference on Learning Representations (ICLR)"
+  conference:
+    name: "International Conference on Learning Representations (ICLR 2027)"
+  url: "https://openreview.net/forum?id=mRLcwDPSTy"
   identifiers:
+    - type: doi
+      value: "10.48550/arXiv.2609.33496"
+      description: "arXiv preprint"
     - type: other
       value: "arXiv:2609.33496"
-  url: "https://arxiv.org/abs/2609.33496"

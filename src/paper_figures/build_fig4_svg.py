@@ -24,7 +24,7 @@ from figstyle import Fig, C, INK, GRAY, group_base, wfit, rich
 
 ROYAL, DOTS = "#4169E1", "1 6"
 
-W, H = 1376, 960
+W, H = 1376, 972
 f = Fig(W, H)
 SUB, MLP = 0.80, "#B9C8E8"
 SWEEP = ["#F1B695", "#F8C796", "#FADA90", "#F5E39B", "#BBD1AA",
@@ -202,7 +202,7 @@ f.arrow("e-mod-lnorm", [(BUS_X, 907), (735, 907)], color=GRAY, sw=1.8)
 assert BUS_X > 505 + 230, "modulation wire starts inside the Final LayerNorm box"
 
 # ------------------- ONE callout: activation over weights, no inner borders --
-CX, CW, CY, CH = 990, 370, 20, 830
+CX, CW, CY, CH = 990, 370, 20, 932
 f.emit(f'  <rect id="callout" x="{CX}" y="{CY}" width="{CW}" height="{CH}" rx="13" '
        f'fill="none" stroke="{ROYAL}" stroke-width="3.0" stroke-dasharray="{DOTS}" '
        f'stroke-linecap="round"/>')
@@ -244,9 +244,9 @@ for i, (bk, fmt) in enumerate(ROWS):
     f.arrow(f"e-row{i}", [(AGAP - 9, y + RH / 2), (AGAP + 9, y + RH / 2)], sw=2.2)
 f.text(CX + CW / 2, TY + RH * 10 + 20, "one LUT read per layer per step", 13, "n", fill="#333333")
 f.text(CX + CW / 2, TY + RH * 10 + 38,
-       "INT8-asym never selected: unlike the UNet, DiT activations", 12, "n", fill="#333333")
+       "INT8-asym never selected: DiT activations stay heavy-tailed", 12, "n", fill="#333333")
 f.text(CX + CW / 2, TY + RH * 10 + 54,
-       "stay heavy-tailed at every timestep", 12, "n", fill="#333333")
+       "at every timestep, so the table is effectively static", 12, "n", fill="#333333")
 
 
 def rule(y):
@@ -260,8 +260,8 @@ for i, ln in enumerate(["scale computed dynamically",
     f.text(CX + 20, TY + RH * 10 + 114 + i * 18, ln, 13.5, "n", anchor="start")
 
 rule(470)
-f.text(CX + CW / 2, 500, "W₄ Weight Quantization (Offline)", 18, "b")
-f.text(CX + CW / 2, 522, "Per-linear joint (g, f) search.", 15, "n")
+f.text(CX + CW / 2, 500, "W₄/W₈ Weight Quantization (Offline)", 18, "b")
+f.text(CX + CW / 2, 522, "Per-linear joint (g, f) search (input-aware at W₄).", 14, "n")
 GS, FMTS = ["288", "192", "128", "64", "32"], ["INT4-asym", "NF4", "FP4 E2M1"]
 CWD, CHT = 44, 25
 GX, GY = CX + 66, 548
@@ -277,7 +277,7 @@ for c, nm in enumerate(FMTS):
     f.text(GX + c * CWD + CWD / 2, GY + 5 * CHT + 22, nm, 12.5, "n", rotate=-38)
 f.text(GX - 40, GY + 2.5 * CHT, "Group size (g)", 13.5, "n", rotate=-90)
 f.text(GX + 1.5 * CWD, GY + 5 * CHT + 54, "Format (f)", 14)
-f.text(CX + CW / 2, GY + 5 * CHT + 90, "g = 32 for all 282 layers;", 13, "n", fill="#333333")
+f.text(CX + CW / 2, GY + 5 * CHT + 90, "W₄: g = 32 for all 282 layers;", 13, "n", fill="#333333")
 f.text(CX + CW / 2, GY + 5 * CHT + 108, "INT4-asym 213,  NF4 69,  FP4 E2M1 0", 13, "n", fill="#333333")
 AGX, ACY = GX + 3 * CWD, GY + ARG[0] * CHT + CHT / 2
 f.arrow("e-argmax", [(AGX + 22, ACY), (GX + (ARG[1] + 1) * CWD + 3, ACY)], sw=2.2)
@@ -293,6 +293,12 @@ for g in range(4):
            f'rx="3" fill="none" stroke="{INK}" stroke-width="2.0"/>')
 f.text(BX + 56, BY + 8 * 15 + 24, "Input-channel", 13.5, "n")
 f.text(BX + 56, BY + 8 * 15 + 40, "grouping (along C_in)", 12.5, "n", fill="#444444")
+f.text(CX + CW / 2, GY + 5 * CHT + 126, "W₈: INT8-asym at g = 32 everywhere (MXINT8 never)", 13, "n", fill="#333333")
+rule(GY + 5 * CHT + 142)
+f.text(CX + 20, GY + 5 * CHT + 166, "Real kernel", 16, "b", anchor="start")
+for i, ln in enumerate(["one Triton kernel decodes all three formats", "through a 32-entry LUT (Ada, exact numerics)"]):
+    f.text(CX + 20, GY + 5 * CHT + 188 + i * 18, ln, 13.5, "n", anchor="start")
+assert GY + 5 * CHT + 188 + 18 + 8 < CY + CH - 46 - 13, "kernel note runs into the footer"
 f.text(CX + CW / 2, CY + CH - 46,
        "282 quantized linears (28 × 10 + caption projection);", 13, "n", fill="#333333")
 rich(f, CX + CW / 2, CY + CH - 28, "`proj_out` and `adaln_single` stay FP16.", 13, "n", anchor="middle", fill="#333333")

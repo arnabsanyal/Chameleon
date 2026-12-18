@@ -14,7 +14,6 @@ Usage:
 """
 
 from __future__ import annotations
-import os
 
 import argparse, json, os, sys, time
 from pathlib import Path

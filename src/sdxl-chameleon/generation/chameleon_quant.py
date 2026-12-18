@@ -924,6 +924,13 @@ class ChameleonQuantizer:
             for bs in tqdm(range(0, len(prompts), batch_size), desc="Generating"):
                 be    = min(bs + batch_size, len(prompts))
                 batch = prompts[bs:be]
+                # Resume (opt-in, CHAMELEON_RESUME=1): skip batches whose images all exist.
+                # Safe for SDXL Chameleon: static calibrated activation scales + per-image
+                # seeds make every image independent of batch composition.
+                if os.environ.get("CHAMELEON_RESUME") == "1" and all(
+                        os.path.exists(f"{output_dir}/{start_idx + bs + j:05d}.png")
+                        for j in range(len(batch))):
+                    continue
                 try:
                     _pre_init_layers()
                     gens = [
