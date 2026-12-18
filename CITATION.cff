@@ -20,8 +20,8 @@ identifiers:
     value: "https://openreview.net/forum?id=mRLcwDPSTy"
     description: "The paper (ICLR 2027, OpenReview)"
   - type: url
-    value: "https://huggingface.co/arnabsanyal/chameleon"
-    description: "Calibration artifacts (Hugging Face)"
+    value: "https://huggingface.co/collections/arnabsanyal/chameleon-6b24f227116c0ba77d4fa619"
+    description: "Calibration artifacts and samples (Hugging Face collection)"
   - type: url
     value: "https://huggingface.co/datasets/arnabsanyal/chameleon-coco-samples"
     description: "Generated COCO-2014 samples (Hugging Face)"

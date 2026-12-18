@@ -22,7 +22,10 @@ configs:
 The generated images that produce the FID and CLIP scores in Table 1 of **Chameleon: Dynamic Format Adapter for
 Efficient Diffusion** (ICLR 2027; [OpenReview](https://openreview.net/forum?id=mRLcwDPSTy), [arXiv:2609.33496](https://arxiv.org/abs/2609.33496)).
 Code: [github.com/arnabsanyal/Chameleon](https://github.com/arnabsanyal/Chameleon) ·
-Calibration artifacts: [arnabsanyal/chameleon](https://huggingface.co/arnabsanyal/chameleon)
+Model repos: [SDXL](https://huggingface.co/arnabsanyal/Chameleon-stable-diffusion-xl-base-1.0),
+[SDXL-Turbo](https://huggingface.co/arnabsanyal/Chameleon-sdxl-turbo),
+[PixArt-α](https://huggingface.co/arnabsanyal/Chameleon-PixArt-XL-2-1024-MS) (index:
+[arnabsanyal/chameleon](https://huggingface.co/arnabsanyal/chameleon))
 
 ## Contents
 

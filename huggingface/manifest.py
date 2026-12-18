@@ -9,19 +9,47 @@ import os
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 OUTPUT_ROOT = os.environ.get("CHAMELEON_OUTPUT_ROOT", os.path.join(REPO_ROOT, "outputs"))
 
-MODEL_REPO = os.environ.get("CHAMELEON_HF_MODEL_REPO", "arnabsanyal/chameleon")
-DATASET_REPO = os.environ.get("CHAMELEON_HF_DATASET_REPO", "arnabsanyal/chameleon-coco-samples")
+NAMESPACE = os.environ.get("CHAMELEON_HF_NAMESPACE", "arnabsanyal")
+DATASET_REPO = os.environ.get("CHAMELEON_HF_DATASET_REPO", f"{NAMESPACE}/chameleon-coco-samples")
+# The index repo links the per-backbone repos and holds the scores of every Table 1 row.
+INDEX_REPO = f"{NAMESPACE}/chameleon"
 
-# Calibration artifacts, keyed by their path in the model repo. Each file is the complete input to --load-weights:
-# the SDXL and PixArt-alpha files embed the activation LUT next to the per-layer weight formats.
-# SDXL-Turbo has no entry on purpose: its Chameleon weights are folded deterministically at load time on top of
-# MixDQ's activation configs, which are fetched from MixDQ (third_party/mixdq/fetch_configs.sh), not redistributed.
-ARTIFACTS = {
-    "sdxl/w8a8/chameleon_sdxl_w8a8.json": "chameleon/saved_configs/coco_eval_w8a8_10b.json",
-    "sdxl/w4a8/chameleon_sdxl_w4a8.json": "chameleon/saved_configs/coco_eval_w4a8_10b.json",
-    "pixart-alpha/w8a8/chameleon_pixart_w8a8.json": "chameleon-dit/saved_configs/coco_eval_w8a8_10b.json",
-    "pixart-alpha/w4a8/chameleon_pixart_w4a8.json": "chameleon-dit/saved_configs/coco_eval_w4a8_10b_iaw.json",
+# One model repo per backbone, named after its base model, so the Hub links each to its base model.
+# `table` is the backbone name used in the Table 1 rows below.
+BACKBONES = {
+    "sdxl": dict(repo=f"{NAMESPACE}/Chameleon-stable-diffusion-xl-base-1.0",
+                 base_model="stabilityai/stable-diffusion-xl-base-1.0", table="SDXL"),
+    "sdxl-turbo": dict(repo=f"{NAMESPACE}/Chameleon-sdxl-turbo", base_model="stabilityai/sdxl-turbo",
+                       table="SDXL-Turbo"),
+    "pixart-alpha": dict(repo=f"{NAMESPACE}/Chameleon-PixArt-XL-2-1024-MS",
+                         base_model="PixArt-alpha/PixArt-XL-2-1024-MS", table="PixArt-alpha"),
 }
+
+# Calibration artifacts, keyed by backbone and by their path in its repo. Each file is the complete input to
+# --load-weights: the SDXL and PixArt-alpha files embed the activation LUT next to the per-layer weight formats.
+ARTIFACTS = {
+    "sdxl": {
+        "w8a8/chameleon_sdxl_w8a8.json": "chameleon/saved_configs/coco_eval_w8a8_10b.json",
+        "w4a8/chameleon_sdxl_w4a8.json": "chameleon/saved_configs/coco_eval_w4a8_10b.json",
+    },
+    "pixart-alpha": {
+        "w8a8/chameleon_pixart_w8a8.json": "chameleon-dit/saved_configs/coco_eval_w8a8_10b.json",
+        "w4a8/chameleon_pixart_w4a8.json": "chameleon-dit/saved_configs/coco_eval_w4a8_10b_iaw.json",
+    },
+}
+
+# SDXL-Turbo has no calibration file: Chameleon's weight formats are chosen deterministically from the public
+# weights at load time, and the activations are MixDQ's calibrated configs, fetched from MixDQ
+# (third_party/mixdq/fetch_configs.sh), not redistributed. Its repo holds a record of the formats chosen for every
+# layer, made by the weight-fold logger with the Table 1 flags:
+#   python src/ablations/patches/rebuttal_turbo_fold.py --target lcm -- --chameleon-weights --w-bit {8,4} \
+#       --a-bit 8 --num-inference-steps 1 --guidance-scale 0.0 --height 512 --width 512 --num-samples 1 \
+#       --coco-captions <captions> --output-dir $CHAMELEON_OUTPUT_ROOT/chameleon-lcm/weight_formats/w{8,4}a8
+TURBO_FORMAT_LOGS = {
+    "w8a8/chameleon_sdxl-turbo_w8a8_formats.json": "chameleon-lcm/weight_formats/w8a8/turbo_weight_formats.json",
+    "w4a8/chameleon_sdxl-turbo_w4a8_formats.json": "chameleon-lcm/weight_formats/w4a8/turbo_weight_formats.json",
+}
+TURBO_LAYERS = 777
 
 # Table 1 rows: (split name, image folder, backbone, method, bits). Image folders hold 00000.png ... 24575.png,
 # where image i uses the i-th caption of the seed-42 shuffle of captions_val2014.json and generator seed i.
