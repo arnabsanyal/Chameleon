@@ -85,7 +85,9 @@ mixed-format kernel runs 1.09× faster than FP16 end-to-end with 3× smaller wei
   instead of replacing it: Q-Diffusion-style static scales for UNets, MixDQ's calibrated activations for the
   one-step SDXL-Turbo (Chameleon supplies only the weights there; the nine up-block `conv_shortcut` layers stay FP16,
   and MixDQ's BOS-aware bypass is no longer needed), and Q-DiT-style dynamic per-sample scaling for DiTs. Per-path
-  diagrams: [UNet](https://arnabsanyal.com/iclr2027/images/unet_schematic.png), [DiT](https://arnabsanyal.com/iclr2027/images/dit_schematic.png).
+  diagrams: [UNet](https://arnabsanyal.com/iclr2027/images/unet_schematic.png),
+  [few-step (SDXL-Turbo)](https://arnabsanyal.com/iclr2027/images/turbo_schematic.png),
+  [DiT](https://arnabsanyal.com/iclr2027/images/dit_schematic.png).
 - **MX formats.** The activation-side MX formats follow the OCP specification: one power-of-two (E8M0) scale per
   32-element block. On SDXL the weight-side MX formats use an unconstrained per-block scale, which is more expressive
   than the specification allows. Rounding it to a power of two costs about 3.5 dB SQNR on real SDXL weights
