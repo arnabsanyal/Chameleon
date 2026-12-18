@@ -330,7 +330,7 @@ BHH = max(BHH, int(_need) + 1)
 WX, WW = 14, 560
 f.panel("callout-weight", WX, BY, WW, BHH)
 f.text(WX + WW / 2, BY + 32, "W₄/W₈ Weight Quantization (Offline)", 18, "b")
-f.text(WX + WW / 2, BY + 56, "Per-output-channel format selection.", 15)
+f.text(WX + WW / 2, BY + 56, "SDXL: per-output-channel format selection.", 15)
 SX, SY, SWD, BH_ = WX + 52, BY + 80, 80, 12
 f.text(SX + SWD / 2, SY - 7, "input channel", 13)
 f.text(WX + 34, SY + 4 * BH_, "output channel", 13, rotate=-90)
@@ -354,10 +354,10 @@ assert yb1 + 22 + (nwf - 1) * wfs * LEAD2 + 5 < BY + BHH - 4, "weight-callout fo
 
 FX0 = WX + WW + 18; FW0 = 460
 f.panel("callout-fewstep", FX0, BY, FW0, BHH)
-f.text(FX0 + FW0 / 2, BY + 32, "Few-Step Variant (SDXL-Turbo)", 18, "b")
+f.text(FX0 + FW0 / 2, BY + 32, "Few-Step Variant (SDXL-Turbo, Figure 4)", 18, "b")
 BUL5 = "concat: 9 up-block `conv_shortcut` layers stay FP16; no MXFP8 pin"
 BUL = ["same UNet topology; 1 denoising step at 512 × 512",
-       "weights: Chameleon adaptive palette",
+       "weights: per-layer (g, f) search, 99% INT4-asym g = 32",
        "activations: MixDQ static scales + mixed precision",
        "MixDQ's BOS-aware bypass dropped",
        BUL5]

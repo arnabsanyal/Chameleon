@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://arnabsanyal.com/preprint/images/brand/chameleon-logo.svg" alt="Chameleon logo" width="180">
+  <img src="https://arnabsanyal.com/iclr2027/images/brand/chameleon-logo.svg" alt="Chameleon logo" width="180">
 </p>
 
 <h1 align="center">Chameleon</h1>
@@ -7,11 +7,11 @@
 
 <p align="center">
   <a href="https://arxiv.org/abs/2609.33496"><img src="https://img.shields.io/badge/arXiv-2609.33496-b31b1b.svg" alt="arXiv"></a>
-  <a href="https://arnabsanyal.com/preprint/chameleon.html"><img src="https://img.shields.io/badge/Project-Page-2bb3a0.svg" alt="Project page"></a>
+  <a href="https://arnabsanyal.com/iclr2027/chameleon.html"><img src="https://img.shields.io/badge/Project-Page-2bb3a0.svg" alt="Project page"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/python-3.12-blue.svg" alt="Python 3.12">
   <img src="https://img.shields.io/badge/PyTorch-2.11-ee4c2c.svg" alt="PyTorch 2.11">
-  <img src="https://img.shields.io/badge/Preprint-under%20review-lightgrey.svg" alt="Preprint under review">
+  <a href="https://openreview.net/forum?id=mRLcwDPSTy"><img src="https://img.shields.io/badge/ICLR-2027-4b44ce.svg" alt="ICLR 2027"></a>
 </p>
 
 <p align="center">
@@ -21,18 +21,19 @@
 
 > **TL;DR** Every diffusion PTQ method we compare against fixes the number format (almost always INT8) and only
 > tunes scales around it. Chameleon keeps the bit-width fixed and makes the format itself a choice, made per weight
-> channel and per (layer, timestep bucket) activation tensor from two cheap statistics. It gets the best FID in all
-> six backbone × bit-width settings we test.
+> channel and per activation layer (optionally per timestep bucket) from two cheap statistics. It gets the best FID
+> in all six backbone × bit-width settings we test, and a real mixed-format kernel runs PixArt-α 1.09× faster than
+> FP16. Accepted at ICLR 2027.
 
 <p align="center">
-  <img src="https://arnabsanyal.com/preprint/images/qdiffusion_w4a8.jpg" width="15%" alt="Q-Diffusion">
-  <img src="https://arnabsanyal.com/preprint/images/chameleon_sdxl_w4a8.jpg" width="15%" alt="Chameleon on SDXL">
+  <img src="https://arnabsanyal.com/iclr2027/images/qdiffusion_w4a8.jpg" width="15%" alt="Q-Diffusion">
+  <img src="https://arnabsanyal.com/iclr2027/images/chameleon_sdxl_w4a8.jpg" width="15%" alt="Chameleon on SDXL">
   &nbsp;
-  <img src="https://arnabsanyal.com/preprint/images/mixdq_w4a8.jpg" width="15%" alt="MixDQ">
-  <img src="https://arnabsanyal.com/preprint/images/chameleon_lcm_w4a8.jpg" width="15%" alt="Chameleon on SDXL-Turbo">
+  <img src="https://arnabsanyal.com/iclr2027/images/mixdq_w4a8.jpg" width="15%" alt="MixDQ">
+  <img src="https://arnabsanyal.com/iclr2027/images/chameleon_lcm_w4a8.jpg" width="15%" alt="Chameleon on SDXL-Turbo">
   &nbsp;
-  <img src="https://arnabsanyal.com/preprint/images/qdit_w4a8.jpg" width="15%" alt="Q-DiT">
-  <img src="https://arnabsanyal.com/preprint/images/chameleon_dit_w4a8.jpg" width="15%" alt="Chameleon on PixArt-alpha">
+  <img src="https://arnabsanyal.com/iclr2027/images/qdit_w4a8.jpg" width="15%" alt="Q-DiT">
+  <img src="https://arnabsanyal.com/iclr2027/images/chameleon_dit_w4a8.jpg" width="15%" alt="Chameleon on PixArt-alpha">
   <br>
   <sub>W4A8, COCO-2014 caption <i>"An old city fire hydrant has 'Love was found here' painted on it."</i>
   Pairs, left to right: Q-Diffusion vs. Chameleon (SDXL), MixDQ vs. Chameleon (SDXL-Turbo), Q-DiT vs. Chameleon (PixArt-α).</sub>
@@ -46,22 +47,29 @@ zero point, or per-layer bit-width. At a fixed bit-width the best format depends
 and that distribution differs across weight channels, across layers, and along the diffusion timestep, where
 activation distributions slide from heavy-tailed and noise-dominated to tightly clustered and structured. We propose
 Chameleon, a PTQ framework that holds the bit-width fixed and treats the format itself as a discrete variable, chosen
-per weight channel and per (layer, timestep bucket) activation tensor. Activation formats come from {INT8, FP8 E4M3,
-FP8 E5M2, MXFP8, MXINT8}, selected ahead of time from two cheap statistics (empirical kurtosis and the closed-form
-diffusion SNR) and stored in a lookup table; weight formats come from {INT8, MXINT8} at 8 bits or {INT4, NF4, FP4
-E2M1, MXINT4, MXFP4} at 4 bits, selected offline by reconstruction error. An architectural fork adapts the same
-selection layer to multi-step UNets, single-step distilled models, and Diffusion Transformers. Across SDXL,
+per weight channel and per activation layer, optionally refined per timestep bucket. Activation formats come from
+{INT8, FP8 E4M3, FP8 E5M2, MXFP8, MXINT8}, selected ahead of time from two cheap statistics (empirical kurtosis and
+the closed-form diffusion SNR) and stored in a lookup table; weight formats come from {INT8, MXINT8} at 8 bits or
+{INT4, NF4, FP4 E2M1, MXINT4, MXFP4} at 4 bits, selected offline by reconstruction error. An architectural fork adapts
+the same selection layer to multi-step UNets, single-step distilled models, and Diffusion Transformers. Most of the
+gain comes from the per-layer choice; the timestep refinement helps mainly at 6-bit activations. Across SDXL,
 SDXL-Turbo, and PixArt-α on COCO-2014, Chameleon achieves the best FID in all six backbone × bit-width settings, with
-CLIP within 0.24 of the FP16 reference and the best of all quantized methods at W4A8.
+CLIP within 0.24 of the FP16 reference and the best of all quantized methods at W4A8. On PixArt-α, a real
+mixed-format kernel runs 1.09× faster than FP16 end-to-end with 3× smaller weights.
 
 ## How it works
 
-<p align="center"><img src="https://arnabsanyal.com/preprint/images/chameleon_schematic.png" width="95%" alt="Chameleon framework overview"></p>
+<p align="center"><img src="https://arnabsanyal.com/iclr2027/images/chameleon_schematic.png" width="95%" alt="Chameleon framework overview"></p>
 
-- **Weights** are static, so their format is chosen offline: per output channel (SDXL) or per layer jointly with
-  the group size (SDXL-Turbo at 4 bits, PixArt-α), by maximizing reconstruction SQNR.
-- **Activations** depend on the input, so their format is chosen from calibration statistics and stored in a
-  per-(layer, timestep bucket) lookup table that the runtime reads once per layer per step:
+- **Weights** are static, so their format is chosen offline by maximizing reconstruction SQNR:
+  - **SDXL** and **SDXL-Turbo at 8 bits:** per output channel.
+  - **SDXL-Turbo at 4 bits:** per layer, jointly with the group size g ∈ {32, 64, 128, 192, 288}, over INT4-asym,
+    NF4 and FP4 E2M1. MXINT4 and MXFP4 already carry one scale per 32-element block, so they are searched at g = 32.
+  - **PixArt-α:** per layer, the same (g, f) search over INT4-asym, NF4 and FP4 E2M1. At 4 bits the SQNR is
+    input-aware: each input channel's error is weighted by its activation energy from a short calibration pass.
+- **Activations** depend on the input, so their format is chosen from calibration statistics and stored in a lookup
+  table per layer and, optionally, per timestep bucket (`--num-buckets`, default 10; `--num-buckets 1` gives one
+  format per layer). The runtime reads it once per layer per step:
 
   | Condition (checked in order)                    | Activation format |
   |-------------------------------------------------|-------------------|
@@ -70,15 +78,25 @@ CLIP within 0.24 of the FP16 reference and the best of all quantized methods at 
   | κ ≤ 3 and SNR > 2                               | INT8 (asymmetric) |
   | otherwise                                       | FP8 E4M3          |
 
+  On SDXL, against the best single fixed format, the per-layer choice is worth 0.82 FID and the timestep axis a
+  further 0.12, which is within calibration-seed variation at 8-bit activations. At 6-bit activations, five buckets
+  give the best result (Appendix A.14).
 - **An architectural fork** threads the same selection layer through each model family's established PTQ recipe
   instead of replacing it: Q-Diffusion-style static scales for UNets, MixDQ's calibrated activations for the
-  one-step SDXL-Turbo (Chameleon supplies only the weights there), and Q-DiT-style dynamic per-sample scaling for
-  DiTs. Per-path diagrams: [UNet](https://arnabsanyal.com/preprint/images/unet_schematic.png), [DiT](https://arnabsanyal.com/preprint/images/dit_schematic.png).
+  one-step SDXL-Turbo (Chameleon supplies only the weights there; the nine up-block `conv_shortcut` layers stay FP16,
+  and MixDQ's BOS-aware bypass is no longer needed), and Q-DiT-style dynamic per-sample scaling for DiTs. Per-path
+  diagrams: [UNet](https://arnabsanyal.com/iclr2027/images/unet_schematic.png), [DiT](https://arnabsanyal.com/iclr2027/images/dit_schematic.png).
+- **MX formats.** The activation-side MX formats follow the OCP specification: one power-of-two (E8M0) scale per
+  32-element block. On SDXL the weight-side MX formats use an unconstrained per-block scale, which is more expressive
+  than the specification allows. Rounding it to a power of two costs about 3.5 dB SQNR on real SDXL weights
+  (Appendix A.12). The SDXL-Turbo path already uses power-of-two scales, and the PixArt-α path selects no MX weight
+  format.
 
 ## Results
 
 COCO-2014, 24,576 prompts (one image per caption). Clean-FID against the full val2014 set; CLIP-score with
-ViT-L/14 (cosine × 100). All quantized numbers use fake quantization on a single A100.
+ViT-L/14 (cosine × 100). All quantized numbers use fake quantization (values are rounded to the chosen format and
+computed in FP16) on a single A100; real-kernel speed is in the next section.
 
 | Backbone | Method | Bits | FID ↓ | CLIP ↑ |
 |---|---|---|---:|---:|
@@ -101,19 +119,36 @@ ViT-L/14 (cosine × 100). All quantized numbers use fake quantization on a singl
 | | **Chameleon** | W4A8 | **22.24** | **26.09** |
 
 Ablations (routing signals, palette, bucket count, per-fork additions) are in Appendix A.9 of the paper and in
-[`src/ablations`](src/ablations).
+[`src/ablations`](src/ablations). The additional experiments of Appendix A.14 (threshold and error-norm sensitivity,
+the role of FP8 E5M2, MoFQ- and TDQ-style baselines, calibration seeds, equal group size on PixArt-α, SDXL-Turbo
+layer sensitivity) run from [`src/ablations/appendix_a14`](src/ablations/appendix_a14).
+
+## Real kernels
+
+[`src/kernels`](src/kernels) has a Triton W4A8 kernel that reproduces Chameleon's PixArt-α numerics exactly
+(per-layer outputs within 9 × 10⁻⁴ of fake quantization). One kernel serves every weight format through a 32-entry
+decode table, so mixing formats across layers adds no kernel variants.
+
+| PixArt-α, 1024², 20 steps, batch 1, RTX 6000 Ada | ms / image | vs. FP16 | Transformer weights |
+|---|---:|---:|---:|
+| FP16 (cuBLAS) | 2,776 | 1.00× | 1,165 MB |
+| Chameleon, real kernel | 2,555 | **1.09×** | 392 MB |
+
+On a GB200, a variant with power-of-two block scales (Chameleon-MX) runs every format as one cuBLAS MXFP8 GEMM. Its
+GEMMs are 1.74× faster than FP16, but end to end it only matches FP16, because attention and elementwise work take 70%
+of each step. Kernels for the UNet paths are future work.
 
 ## Cite this work
 
 ```bibtex
-@misc{sanyal2026chameleon,
+@inproceedings{sanyal2027chameleon,
   title         = {Chameleon: Dynamic Format Adapter for Efficient Diffusion},
   author        = {Sanyal, Arnab and Chinchali, Sandeep},
-  year          = {2026},
+  booktitle     = {International Conference on Learning Representations (ICLR)},
+  year          = {2027},
+  url           = {https://openreview.net/forum?id=mRLcwDPSTy},
   eprint        = {2609.33496},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.LG},
-  url           = {https://arxiv.org/abs/2609.33496}
+  archivePrefix = {arXiv}
 }
 ```
 
@@ -124,7 +159,8 @@ Bug reports and questions are welcome as GitHub issues.
 
 ## Installing Dependencies
 
-Tested on Linux with an NVIDIA A100 80 GB, CUDA 13.0, Python 3.12 and PyTorch 2.11.
+Tested on Linux with an NVIDIA A100 80 GB, CUDA 13.0, Python 3.12 and PyTorch 2.11. The real kernels in
+[`src/kernels`](src/kernels) also need a GPU with FP8 tensor cores (RTX 6000 Ada or newer).
 
 ```bash
 git clone https://github.com/arnabsanyal/Chameleon.git
@@ -195,7 +231,8 @@ python src/paper_figures/score_24k.py <image_dir> --label <name>
 ```
 
 `--save-weights` / `--load-weights` (and `--save-activation-lut` / `--load-activation-lut` on SDXL) store and reuse
-the calibration artifacts, so a configuration only has to be calibrated once.
+the calibration artifacts, so a configuration only has to be calibrated once. `--num-buckets 1` on SDXL and PixArt-α
+drops the timestep axis and keeps one activation format per layer.
 
 Baselines live beside the Chameleon paths (see the table below). For example, the MixDQ W4A8 baseline uses MixDQ's
 released mixed-precision configs:
@@ -220,11 +257,13 @@ python src/mixdq-lcm/generation/mixdq_lcm_generation.py --w-bit 8 \
 | `src/q-baselines` | Q-Diffusion and PTQ4DM baselines, SDXL |
 | `src/mixdq-lcm` | MixDQ baseline, SDXL-Turbo |
 | `src/q-dit` | Q-DiT baseline, PixArt-α |
-| `src/ablations` | ablation arms (Appendix A.9) with a parallel GPU dispatcher; see its README |
+| `src/ablations` | ablation arms (Appendix A.9) and additional experiments (Appendix A.14) with a parallel GPU dispatcher; see its README |
+| `src/kernels` | real W4A8 kernels and latency benchmarks for PixArt-α (Appendix A.14) |
 | `src/paper_figures` | scoring (`score_24k.py`) and figure-building scripts |
 | `src/test` | metrics: clean-FID, CLIP-score, timing instrumentation |
 | `install` | environment installer, verifier and pinned conda environment |
 | `third_party/mixdq` | patch for MixDQ's Hugging Face pipeline |
+| `huggingface` | scripts and cards for publishing the calibration artifacts and samples |
 
 ## Model artifacts and samples
 
@@ -233,7 +272,8 @@ Chameleon does not ship quantized weights: it quantizes the public checkpoints
 [SDXL-Turbo](https://huggingface.co/stabilityai/sdxl-turbo),
 [PixArt-α XL/2 1024-MS](https://huggingface.co/PixArt-alpha/PixArt-XL-2-1024-MS)) at load time. What is worth
 downloading is the calibration output (activation LUTs and weight-format configs, from about 100 KB to 18 MB per
-model) and the generated samples. Links will be added here when they are released.
+model) and the generated samples. Links will be added here when they are released; the scripts that build both
+repositories are in [`huggingface`](huggingface).
 
 ## Extending Chameleon
 
@@ -246,7 +286,12 @@ reuses the palette and the routing rule.
 
 - [ ] Release calibration artifacts (activation LUTs, weight-format configs) for all six Table 1 settings
 - [ ] Release the generated COCO-2014 samples behind Table 1
-- [ ] Measure latency and memory with native FP8 / MX kernels
+- [x] Measure latency and memory with real low-precision kernels: PixArt-α W4A8 on RTX 6000 Ada and GB200
+  ([`src/kernels`](src/kernels), Appendix A.14)
+- [ ] Real kernels for the UNet paths (SDXL, SDXL-Turbo): per-channel mixed weight formats, convolutions, and
+  INT8 / MXFP8 activations
+- [ ] Tune the exact kernel for Hopper, where it is currently slower than FP16
+- [ ] Rank SDXL weight formats by L1 instead of L2 (Appendix A.14, Table 10) and rerun the SDXL rows of Table 1
 
 ## References
 

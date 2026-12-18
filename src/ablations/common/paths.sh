@@ -64,7 +64,17 @@ AB_CALIB_SAMPLES="${AB_CALIB_SAMPLES:-32}"
 # We do this unconditionally rather than relying on the caller, so that
 # `nohup bash run_all.sh ...` works from a fresh login shell.
 CHAMELEON_CONDA_ENV="${CHAMELEON_CONDA_ENV:-chameleon}"
-CHAMELEON_CONDA_BASE="${CHAMELEON_CONDA_BASE:-$(conda info --base 2>/dev/null || echo "$HOME/miniforge3")}"
+if [[ -z "${CHAMELEON_CONDA_BASE:-}" ]]; then
+    # The conda on PATH if there is one, else whichever of miniforge3 / miniconda3 is installed
+    # (non-interactive shells often have no conda on PATH).
+    CHAMELEON_CONDA_BASE="$(conda info --base 2>/dev/null || true)"
+    if [[ -z "$CHAMELEON_CONDA_BASE" ]]; then
+        for _cb in "$HOME/miniforge3" "$HOME/miniconda3"; do
+            [[ -f "$_cb/etc/profile.d/conda.sh" ]] && { CHAMELEON_CONDA_BASE="$_cb"; break; }
+        done
+    fi
+    CHAMELEON_CONDA_BASE="${CHAMELEON_CONDA_BASE:-$HOME/miniforge3}"
+fi
 if [[ "${CONDA_DEFAULT_ENV:-}" != "$CHAMELEON_CONDA_ENV" ]]; then
     if [[ -f "$CHAMELEON_CONDA_BASE/etc/profile.d/conda.sh" ]]; then
         # `conda activate` requires `set +u` because it touches unbound vars.

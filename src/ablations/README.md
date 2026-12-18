@@ -149,6 +149,32 @@ bash run_all.sh all       # run 1 → 2 → 4 → 3 sequentially
 
 Output lands at `$CHAMELEON_OUTPUT_ROOT/ablations/<ablation>/<row>/`.
 
+## Appendix A.14 experiments
+
+`appendix_a14/run.sh` runs the additional experiments of Appendix A.14 through the same dispatcher and scoring.
+They use the first **5,000** COCO captions, so their FID is comparable only within A.14, not with the 1k arms above
+or with Table 1. Each arm applies one patch from `patches/rebuttal_*.py` to the shipped code path.
+
+| Group | Paper | Arms | Patch |
+|---|---|---|---|
+| `t9`  | Table 9  | shipped rule; κ_low 2.5 / 3.5; κ_high 4.5 / 6.0; τ (0.1, 1) / (0.5, 5) | `rebuttal_set_thresholds.py` |
+| `t10` | Table 10 | weight-format ranking by L1 / L∞ / cosine (L2 is the shipped rule) | `rebuttal_weight_norm.py` |
+| `t11` | Table 11 | E5M2-routed slots in E4M3; E4M3 plus noise with E5M2's error energy | `rebuttal_e5m2_noise.py` |
+| `t12` | Table 12 | TDQ-style (INT8, per-bucket ranges, 1.5×); MoFQ-style activations; MoFQ-style weights + activations | `rebuttal_tdq_proxy.py`, `rebuttal_oracle_lut.py`, `rebuttal_mofq_full.py` |
+| `t13` | Table 13 | B = 1 / 10 over three calibration seeds; W4A6 with B = 1 / 5 / 10 and single-format FP6 E2M3; PixArt-α W4A6 | `rebuttal_calib_seed.py`, `rebuttal_a6.py` |
+| `t14` | Table 14 | Q-DiT at g = 32 / 128; Chameleon at g = 32 with INT4 / FP4 / NF4 only and adaptive; Chameleon-MX | `rebuttal_dit_fixed_gf.py`, `rebuttal_dit_mx.py` |
+| `t17` | Table 17 | SDXL-Turbo base (also logs the chosen formats); one block group at a time in per-channel INT4 | `rebuttal_turbo_fold.py` |
+
+```bash
+GPU_IDS=0,1,2,3 bash appendix_a14/run.sh t9      # one group
+GPU_IDS=0,1,2,3 bash appendix_a14/run.sh all     # every arm (about 40 runs of 5,000 images)
+```
+
+Two more patches support analyses in A.14 without their own table row: `rebuttal_e5m2_check.py` measures E4M3 and
+E5M2 error on real activations (the 4.5% vs 2.3% figure), and `rebuttal_oracle_lut.py --mode rule` records how often
+an error-argmin LUT would agree with the rule. ViDiT-Q (Table 15) was run in its own repository and is not included.
+The real-kernel measurements (Table 16) are in [`src/kernels`](../kernels).
+
 ## GPU-hour budget (single A100, 1k subset)
 
 | Component                                         | Cost   |

@@ -149,11 +149,6 @@ py_import "Pillow" "PIL"
 py_import "tqdm"
 py_import "numpy"
 py_import "clean-fid" "cleanfid"
-py_import "imageio"
-py_import "imageio-ffmpeg" "imageio_ffmpeg"
-py_import "opencv-python" "cv2"
-py_import "tomli"
-py_import "tomli_w"
 py_import_warn "xformers"    # Optional
 
 # ── 6. Quantization & MX libraries ───────────────────────────────────────────

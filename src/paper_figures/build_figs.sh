@@ -8,11 +8,12 @@ set -e
 cd "$(dirname "$0")/../.."
 RENDER="${RENDER:-python}"
 
-FIGS=("${@:-chameleon_schematic fig3_unet_schematic fig4_dit_schematic}")
+FIGS=("${@:-chameleon_schematic fig3_unet_schematic fig4_dit_schematic fig_turbo_schematic}")
 declare -A BUILDER=(
   [chameleon_schematic]=build_fig2_svg.py
   [fig3_unet_schematic]=build_fig3_svg.py
   [fig4_dit_schematic]=build_fig4_svg.py
+  [fig_turbo_schematic]=build_fig_turbo_svg.py
 )
 
 for name in ${FIGS[@]}; do
