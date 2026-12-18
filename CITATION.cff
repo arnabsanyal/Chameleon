@@ -19,6 +19,12 @@ identifiers:
   - type: url
     value: "https://openreview.net/forum?id=mRLcwDPSTy"
     description: "The paper (ICLR 2027, OpenReview)"
+  - type: url
+    value: "https://huggingface.co/arnabsanyal/chameleon"
+    description: "Calibration artifacts (Hugging Face)"
+  - type: url
+    value: "https://huggingface.co/datasets/arnabsanyal/chameleon-coco-samples"
+    description: "Generated COCO-2014 samples (Hugging Face)"
 keywords:
   - quantization
   - post-training quantization

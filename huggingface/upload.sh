@@ -32,8 +32,13 @@ api.create_repo(repo, repo_type=kind, private=True, exist_ok=True)
 if kind == "model":
     api.upload_folder(repo_id=repo, repo_type=kind, folder_path=folder,
                       commit_message="Chameleon calibration artifacts and Table 1 scores (v1.0-iclr2027)")
-else:
-    # Resumable, multi-commit upload for the ~150-250 GB of shards.
+elif hasattr(api, "upload_large_folder"):
+    # huggingface_hub 1.x: resumable, multi-commit upload for the ~250 GB of shards.
     api.upload_large_folder(repo_id=repo, repo_type=kind, folder_path=folder)
+else:
+    # huggingface_hub 2.x removed upload_large_folder: upload_folder itself splits large folders into several
+    # commits and resumes when re-run.
+    api.upload_folder(repo_id=repo, repo_type=kind, folder_path=folder,
+                      commit_message="Chameleon COCO-2014 samples (v1.0-iclr2027)")
 print(f"https://huggingface.co/{'datasets/' if kind == 'dataset' else ''}{repo}")
 EOF
