@@ -139,7 +139,13 @@ decode table, so mixing formats across layers adds no kernel variants.
 
 On a GB200, a variant with power-of-two block scales (Chameleon-MX) runs every format as one cuBLAS MXFP8 GEMM. Its
 GEMMs are 1.74× faster than FP16, but end to end it only matches FP16, because attention and elementwise work take 70%
-of each step. Kernels for the UNet paths are future work.
+of each step.
+
+For SDXL-Turbo, [`src/kernels/unet`](src/kernels/unet) stores all 777 quantized layers as 4-bit codes and reproduces
+the paper's fake-quant model bit for bit: every layer output and every generated image is identical. UNet weights
+shrink from 4,897 MB to 1,667 MB. With CUDA graphs on a GB200, a UNet step takes 13.41 ms against 11.08 ms in FP16 at
+batch 1 (0.83×, rising to 0.87× at batch 4 and 8), and runs 1.8–2.3× faster than fake quantization. Kernels for the
+multi-step SDXL path are future work.
 
 ## Cite this work
 
@@ -162,8 +168,9 @@ Bug reports and questions are welcome as GitHub issues.
 
 ## Installing Dependencies
 
-Tested on Linux with an NVIDIA A100 80 GB, CUDA 13.0, Python 3.12 and PyTorch 2.11. The real kernels in
-[`src/kernels`](src/kernels) also need a GPU with FP8 tensor cores (RTX 6000 Ada or newer).
+Tested on Linux with an NVIDIA A100 80 GB, CUDA 13.0, Python 3.12 and PyTorch 2.11. The PixArt-α kernels in
+[`src/kernels`](src/kernels) also need a GPU with FP8 tensor cores (RTX 6000 Ada or newer); the SDXL-Turbo kernels
+run on any recent NVIDIA GPU.
 
 ```bash
 git clone https://github.com/arnabsanyal/Chameleon.git
@@ -261,7 +268,7 @@ python src/mixdq-lcm/generation/mixdq_lcm_generation.py --w-bit 8 \
 | `src/mixdq-lcm` | MixDQ baseline, SDXL-Turbo |
 | `src/q-dit` | Q-DiT baseline, PixArt-α |
 | `src/ablations` | ablation arms (Appendix A.9) and additional experiments (Appendix A.14) with a parallel GPU dispatcher; see its README |
-| `src/kernels` | real W4A8 kernels and latency benchmarks for PixArt-α (Appendix A.14) |
+| `src/kernels` | real W4A8 kernels and latency benchmarks: PixArt-α (Appendix A.14) and SDXL-Turbo (`unet/`) |
 | `src/paper_figures` | scoring (`score_24k.py`) and figure-building scripts |
 | `src/test` | metrics: clean-FID, CLIP-score, timing instrumentation |
 | `install` | environment installer, verifier and pinned conda environment |
@@ -310,8 +317,11 @@ reuses the palette and the routing rule.
 - [x] Release the generated COCO-2014 samples behind Table 1 ([arnabsanyal/chameleon-coco-samples](https://huggingface.co/datasets/arnabsanyal/chameleon-coco-samples))
 - [x] Measure latency and memory with real low-precision kernels: PixArt-α W4A8 on RTX 6000 Ada and GB200
   ([`src/kernels`](src/kernels), Appendix A.14)
-- [ ] Real kernels for the UNet paths (SDXL, SDXL-Turbo): per-channel mixed weight formats, convolutions, and
-  INT8 / MXFP8 activations
+- [x] Real kernels for the few-step path (SDXL-Turbo W4A8): bit-identical to fake quantization, 2.8× less UNet
+  memory ([`src/kernels`](src/kernels#sdxl-turbo-few-step-path-unet))
+- [ ] Make the SDXL-Turbo kernels faster than FP16: a GEMM that consumes the 4-bit weights and INT8 activations
+  directly at cuBLAS speed
+- [ ] Real kernels for the multi-step SDXL path: per-channel mixed weight formats and INT8 / FP8 / MXFP8 activations
 - [ ] Tune the exact kernel for Hopper, where it is currently slower than FP16
 - [ ] Rank SDXL weight formats by L1 instead of L2 (Appendix A.14, Table 10) and rerun the SDXL rows of Table 1
 

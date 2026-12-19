@@ -1,8 +1,13 @@
-# Real low-precision kernels (PixArt-α, W4A8)
+# Real low-precision kernels (W4A8)
 
 Every quality number in the paper uses fake quantization: values are rounded to the chosen format and computed in
-FP16. This folder holds the real-kernel measurements of Appendix A.14. They cover the **DiT path (PixArt-α W4A8)**
-only. The UNet paths (SDXL, SDXL-Turbo) have no real kernels yet; see [Scope](#scope).
+FP16. This folder holds real kernels for two of Chameleon's paths:
+
+- the **DiT path (PixArt-α W4A8)**, measured in Appendix A.14 and described first below;
+- the **few-step path (SDXL-Turbo W4A8)**, added after the paper, in [`unet/`](unet) and
+  [its own section](#sdxl-turbo-few-step-path-unet). Its output is bit-identical to the paper's fake-quant model.
+
+The multi-step SDXL path has no real kernels yet; see [Scope](#scope).
 
 ## What is here
 
@@ -89,11 +94,65 @@ On a GB200, Chameleon-MX is bit-exact against its own fake-quant reference. Its 
 elementwise work take 70% of each step. The power-of-two scales cost +0.93 FID relative to exact Chameleon and still
 beat Q-DiT at g = 32.
 
+## SDXL-Turbo (few-step path, `unet/`)
+
+The few-step path quantizes SDXL-Turbo with MixDQ's static per-tensor INT8 activations and Chameleon's per-layer
+weight palette: 769 of its 777 quantized layers use INT4-asym and 8 use NF4, all with groups of 32. The real-kernel
+version stores every one of these layers as 4-bit codes and reproduces the paper's fake-quant model **bit for bit**.
+On a GB200 and a GH200, all 777 layer outputs and the generated images are identical to the fake-quant model's.
+
+| File | Role |
+|---|---|
+| `unet/turbo_w4a8.py` | weight packing (4-bit codes, FP32 group scales, 4-bit zero points or the NF4 table) and the Triton kernels |
+| `unet/e2e_turbo.py` | end-to-end harness: builds the Table 1 W4A8 model, swaps its 777 layers, checks bit-identity per layer and per image, and times FP16, fake quantization and the real kernels |
+| `unet/test_turbo_w4a8.py` | per-layer exactness and speed of the linear kernels, on real Turbo layers |
+| `unet/test_turbo_w4a8_conv.py` | the same for the convolutions |
+| `unet/profile_turbo.py` | splits one UNet step into GEMM, convolution and elementwise time (`torch.profiler`) |
+
+**How it works.** For each quantized layer, one Triton kernel quantizes the layer's input exactly as MixDQ's fake
+quantization does (IEEE division by the scale, round half to even, clamp to [−128, 127]) and, in the same launch,
+decodes the layer's 4-bit weights into a shared FP16 buffer. The layer then makes the same `F.linear` or `F.conv2d`
+call as the fake-quant model. The quantized activation keeps its input's memory layout, so cuBLAS and cuDNN take the
+same code path and the output is identical. One 56 MB buffer, sized for the largest layer, serves every layer.
+
+**Results.** UNet only, 512 × 512, one step, CUDA graphs, milliseconds per step:
+
+| GPU | Batch | FP16 | Fake quantization (paper) | Real kernels | vs. FP16 | vs. fake quant. |
+|---|---:|---:|---:|---:|---:|---:|
+| GB200 | 1 | 11.08 | 24.34 | 13.41 | 0.83× | 1.8× |
+| GB200 | 4 | 17.14 | 41.74 | 19.74 | 0.87× | 2.1× |
+| GB200 | 8 | 25.71 | 68.65 | 29.50 | 0.87× | 2.3× |
+| GH200 | 1 | 13.61 | 29.06 | 16.71 | 0.81× | 1.7× |
+| GH200 | 4 | 23.63 | 55.91 | 27.71 | 0.85× | 2.0× |
+| GH200 | 8 | 37.46 | 96.04 | 42.90 | 0.87× | 2.2× |
+
+UNet weights shrink from 4,897 MB in FP16 to 1,667 MB, plus the 56 MB decode buffer: 2.8× less memory.
+
+**Why it is slower than FP16.** At these sizes Turbo's GEMMs and convolutions are compute-bound, so 4-bit storage
+cannot speed up the FP16 GEMM itself, and every step adds two passes the FP16 model does not have: decoding the
+weights and quantizing the activations. `turbo_w4a8.py` also has two GEMMs that skip the decode: a Triton kernel that
+dequantizes the 4-bit weights in registers (same operands, different accumulation order) and an exact INT8-MMA
+kernel. Both are slower than decode plus cuBLAS on an RTX A5000, a GH200 and a GB200, so the harness picks the decode
+path for every GEMM shape. The INT8 kernel is held back by rescaling its accumulator every 32 inputs, the same
+bottleneck as on PixArt-α.
+
+**Reproducing.** The harness needs MixDQ's pipeline with the W4A8 fake-quant patch that the few-step generator
+([`src/chameleon-lcm`](../chameleon-lcm)) uses, and any recent NVIDIA GPU (no FP8 needed). Run from the repository
+root:
+
+```bash
+python src/kernels/unet/e2e_turbo.py --out outputs/kernels/e2e_turbo.json               # end to end, with checks
+python src/kernels/unet/test_turbo_w4a8.py --out outputs/kernels/turbo_linear.json      # per layer: linears
+python src/kernels/unet/test_turbo_w4a8_conv.py --out outputs/kernels/turbo_conv.json   # per layer: convolutions
+```
+
 ## Scope
 
-- **PixArt-α linears only.** Attention and normalization stay in FP16.
-- **No UNet kernels yet.** The SDXL path mixes weight formats per output channel within a layer, switches
-  activations between INT8 and FP8 across timesteps, uses MXFP8 on skip connections, and spends most of its compute in
-  convolutions. Each of these needs a new kernel design. SDXL-Turbo is the closest: 769 of its 777 quantized layers
-  use INT4-asym at g = 32, which this kernel already handles, but it still needs a convolution path.
-- **Hopper.** The exact kernel runs but is slower than FP16 there. Tuning for Hopper is future work.
+- **Linears and convolutions only.** Attention and normalization stay in FP16 on both paths. The nine up-block
+  shortcut convolutions of SDXL-Turbo, which stay in FP16 in the paper's model (Table 1), stay in FP16 here too.
+- **No multi-step SDXL kernels yet.** The SDXL path mixes weight formats per output channel within a layer, switches
+  activations between INT8 and FP8 across timesteps, and uses MXFP8 on skip connections. Each of these needs a new
+  kernel design.
+- **SDXL-Turbo is not faster than FP16.** It saves memory and runs about twice as fast as fake quantization, but a
+  speedup over FP16 needs a GEMM that consumes the 4-bit weights and INT8 activations directly at cuBLAS speed.
+- **Hopper.** The PixArt-α kernel runs but is slower than FP16 there. Tuning for Hopper is future work.
